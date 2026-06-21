@@ -2,12 +2,17 @@ const { StatusCodes } = require('http-status-codes');
 const { BookingService } = require('../services');
 
 async function createBooking(req, res) {
-    try {
-        const { flightId, userId, noOfSeats } = req.body;
+    try { 
+        console.log('in controller');
+        const { flightId, noOfSeats } = req.body;
+
+        const idempotencyKey = req.headers['idempotency-key'];
+
         const response = await BookingService.createBooking({
             flightId,
-            userId,
-            noOfSeats
+            userId:req.user.id,
+            noOfSeats,
+            idempotencyKey
         });
 
         return res.status(StatusCodes.OK).json({
@@ -19,7 +24,7 @@ async function createBooking(req, res) {
     } catch (error) {
         return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR).json({
             success: false,
-            error: error.message || 'Something went wrong'
+            error: error.message
         });
     }
 }

@@ -37,7 +37,12 @@ module.exports = (sequelize, DataTypes) => {
     totalcost: {
       type:DataTypes.INTEGER,
       allowNull:false
-    }
+    },
+    idempotencyKey: {
+      type: DataTypes.STRING,
+      unique: true,
+      allowNull: true
+    },
   }, {
     sequelize,
     modelName: 'Booking',

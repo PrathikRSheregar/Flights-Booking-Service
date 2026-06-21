@@ -41,7 +41,12 @@ module.exports = {
       updatedAt: {
         allowNull: false,
         type: Sequelize.DATE
-      }
+      },
+      idempotencyKey: {
+      type: Sequelize.STRING,
+      unique: true,
+      allowNull: true
+    },
     });
   },
   async down(queryInterface, Sequelize) {
