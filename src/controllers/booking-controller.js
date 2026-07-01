@@ -3,14 +3,14 @@ const { BookingService } = require('../services');
 
 async function createBooking(req, res) {
     try { 
-        console.log('in controller');
         const { flightId, noOfSeats } = req.body;
-
+    
         const idempotencyKey = req.headers['idempotency-key'];
 
         const response = await BookingService.createBooking({
             flightId,
             userId:req.user.id,
+            userEmail:req.user.email,
             noOfSeats,
             idempotencyKey
         });

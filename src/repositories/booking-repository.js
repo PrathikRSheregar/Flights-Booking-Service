@@ -1,4 +1,3 @@
-const {StatusCode}=require('http-status-codes');
 const db=require('../models');
 const CrudRepository = require('./crud-repository');
 class BookingRepository extends CrudRepository{

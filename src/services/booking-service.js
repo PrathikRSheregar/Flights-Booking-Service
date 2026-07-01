@@ -2,18 +2,19 @@ const axios = require('axios');
 const { Enums } = require('../utils/common');
 const AppError = require('../utils/errors/App-error');
 const { StatusCodes } = require('http-status-codes');
-const {Queue} = require('../config');
-const {BookingRepository} = require('../repositories');
+const { Queue } = require('../config');
+const { BookingRepository } = require('../repositories');
+
 const bookingrepo = new BookingRepository();
-async function processBooking(booking) {
-    console.log('in processBooking')
-    console.log(booking.status);
+
+async function processBooking(booking, data) {
+
     switch (booking.status) {
         case Enums.BOOKING_STATUS.INITIATED:
-            return await reserveSeats(booking);
+            return await reserveSeats(booking, data);
 
         case Enums.BOOKING_STATUS.SEATS_RESERVED:
-            return await processPayment(booking);
+            return await processPayment(booking, data);
 
         case Enums.BOOKING_STATUS.BOOKED:
             return booking;
@@ -26,12 +27,14 @@ async function processBooking(booking) {
     }
 }
 
-async function reserveSeats(booking) {
+async function reserveSeats(booking, data) {
+    console.log("Calling Flight Service");
 
     const flight = await axios.get(
         `${process.env.FLIGHT_SERVICE}/api/v1/flights/${booking.flightId}`
     );
 
+    console.log("Flight fetched");
     const flightData = flight.data.data;
 
     await axios.patch(
@@ -46,15 +49,14 @@ async function reserveSeats(booking) {
     booking.totalcost = booking.noOfSeats * flightData.price;
     await booking.save();
 
-    return await processBooking(booking); // 🔥 auto-continue
+    return await processBooking(booking, data);
 }
 
-async function processPayment(booking) {
-
+async function processPayment(booking, data) {
     let paymentSuccessful = true;
 
-    if (!paymentSuccessful) {
 
+    if (!paymentSuccessful) {
         await axios.patch(
             `${process.env.FLIGHT_SERVICE}/api/v1/flights/${booking.flightId}/seats`,
             {
@@ -71,19 +73,20 @@ async function processPayment(booking) {
 
     booking.status = Enums.BOOKING_STATUS.BOOKED;
     await booking.save();
-    
-    /*Queue.sendData({
-    recepientEmail: req.user.email,
-    subject: 'Flight Booked',
-    content: `Your booking ${booking.id} is confirmed`
+
+    console.log("Sending RabbitMQ message");
+
+    Queue.sendData({
+        recepientEmail: data.userEmail,
+        subject: 'Flight Booked',
+        content: `Your booking ${booking.id} is confirmed`
     });
-    */
+
     return booking;
 }
 
 async function createBooking(data) {
-    console.log('recieved request');
-    console.log(data);
+
     let booking = await bookingrepo.getByIdempotencyKey(data.idempotencyKey);
 
     if (!booking) {
@@ -91,13 +94,15 @@ async function createBooking(data) {
             flightId: data.flightId,
             userId: data.userId,
             noOfSeats: data.noOfSeats,
-            status: Enums.INITIATED,
+            status: Enums.BOOKING_STATUS.INITIATED,
             idempotencyKey: data.idempotencyKey,
             totalcost: 0
         });
     }
-    return await processBooking(booking);
+
+    return await processBooking(booking, data);
 }
+
 module.exports = {
     processBooking,
     reserveSeats,
