@@ -43,6 +43,14 @@ module.exports = (sequelize, DataTypes) => {
       unique: true,
       allowNull: true
     },
+    userEmail:{
+      type: DataTypes.STRING,
+      allowNull:false
+    },
+    reminderSent:{
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    }
   }, {
     sequelize,
     modelName: 'Booking',

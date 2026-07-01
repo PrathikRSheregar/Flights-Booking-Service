@@ -55,7 +55,6 @@ async function reserveSeats(booking, data) {
 async function processPayment(booking, data) {
     let paymentSuccessful = true;
 
-
     if (!paymentSuccessful) {
         await axios.patch(
             `${process.env.FLIGHT_SERVICE}/api/v1/flights/${booking.flightId}/seats`,
@@ -93,6 +92,7 @@ async function createBooking(data) {
         booking = await bookingrepo.create({
             flightId: data.flightId,
             userId: data.userId,
+            userEmail:data.userEmail,
             noOfSeats: data.noOfSeats,
             status: Enums.BOOKING_STATUS.INITIATED,
             idempotencyKey: data.idempotencyKey,
